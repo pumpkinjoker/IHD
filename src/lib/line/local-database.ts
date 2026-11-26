@@ -52,6 +52,13 @@ export async function openLocalDatabase(root = localDataRoot()): Promise<PGlite>
             await tx.query("insert into public.ihd_local_migrations(id) values($1)", [accommodationVersion]);
           });
         }
+        const otherVersion = "20261126000100";
+        if (!(await db.query("select id from public.ihd_local_migrations where id=$1", [otherVersion])).rows.length) {
+          await db.transaction(async tx => {
+            await tx.exec(await readFile(path.join(process.cwd(), "supabase/migrations/20261126000100_line_other_expense.sql"), "utf8"));
+            await tx.query("insert into public.ihd_local_migrations(id) values($1)", [otherVersion]);
+          });
+        }
         // Seed the local directory from the existing validated IHD source. Keep
         // removed staff inactive while historical work entries remain untouched.
         await db.exec(`create table if not exists public.ihd_employee_directory (
@@ -89,7 +96,7 @@ export async function closeLocalDatabase(root: string) {
 export class LocalLineStore implements LineStore {
   async hasEntryForDate(employeeId: string, date: string, kind?: "work" | "accommodation") {
     const db = await openLocalDatabase(this.root);
-    const rows = await db.query<{ data: ExpenseEntry }>("select data from public.line_work_entries where employee_id=$1 and work_date=$2::date limit 1", [employeeId, date]);
+    const rows = await db.query<{ data: ExpenseEntry }>("select data from public.line_work_entries where employee_id=$1 and work_date=$2::date", [employeeId, date]);
     return rows.rows.some(row => !kind || hasExpenseKind(row.data, kind));
   }
   async listEmployees() {

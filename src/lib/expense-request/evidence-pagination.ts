@@ -1,3 +1,9 @@
+import type { ExpenseWorkItem } from "@/types/expense-request";
+
+export function isStandaloneEvidence(item: Pick<ExpenseWorkItem, "otherExpense" | "otherExpenseOnly">) {
+  return Boolean(item.otherExpenseOnly || (item.otherExpense ?? 0) > 0);
+}
+
 export const A4_PAGE_HEIGHT_MM = 297;
 export const EVIDENCE_PAGE_HEADER_HEIGHT_MM = 27.5;
 export const EVIDENCE_PAGE_BOTTOM_MARGIN_MM = 4.5;

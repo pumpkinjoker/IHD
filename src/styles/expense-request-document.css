@@ -568,3 +568,21 @@
   max-height: 34mm;
   object-fit: contain;
 }
+
+/* One receipt per A4 page, without the work-photo form. */
+.expense-request-page.standalone-evidence-page {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: 297mm;
+  min-height: 297mm;
+  padding: 8mm;
+}
+.standalone-evidence-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 281mm;
+  object-fit: contain;
+  object-position: top center;
+}

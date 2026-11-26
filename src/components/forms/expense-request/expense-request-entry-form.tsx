@@ -212,7 +212,7 @@ function WorkItemEditor({
               <Label htmlFor={`start-time-${fieldId}`}>เวลาเริ่มต้น</Label>
               <Input
                 id={`start-time-${fieldId}`}
-                required={requiresWorkTime && !item.accommodationOnly}
+                required={requiresWorkTime && !item.accommodationOnly && !item.otherExpenseOnly}
                 type="time"
                 {...register(`workItems.${index}.startTime`)}
                 aria-invalid={Boolean(itemErrors?.startTime)}
@@ -224,7 +224,7 @@ function WorkItemEditor({
               <Label htmlFor={`end-time-${fieldId}`}>เวลาสิ้นสุด</Label>
               <Input
                 id={`end-time-${fieldId}`}
-                required={requiresWorkTime && !item.accommodationOnly}
+                required={requiresWorkTime && !item.accommodationOnly && !item.otherExpenseOnly}
                 type="time"
                 {...register(`workItems.${index}.endTime`)}
                 aria-invalid={Boolean(itemErrors?.endTime)}
@@ -626,7 +626,7 @@ export function ExpenseRequestEntryForm({ teams = masterData.teams }: { teams?: 
     setCloudMessage("กำลังบันทึกการแก้ไข…");
     let saved = 0;
     try {
-      if (new Set(data.workItems.map((item) => item.workDate)).size !== data.workItems.length) throw new Error("บันทึกได้วันละหนึ่งงาน กรุณาตรวจสอบวันที่ซ้ำ");
+      if (new Set(data.workItems.filter(item => !item.otherExpenseOnly).map((item) => item.workDate)).size !== data.workItems.filter(item => !item.otherExpenseOnly).length) throw new Error("บันทึกได้วันละหนึ่งงาน กรุณาตรวจสอบวันที่ซ้ำ");
       if ((!cloudScope.reportToken && !isAvailableExpenseMonth(cloudScope.month)) || data.workItems.some((item) => !item.workDate.startsWith(`${cloudScope.month}-`))) throw new Error("วันที่ต้องอยู่ในเดือนของเอกสาร กรุณาเปิดรายการใหม่");
       for (const [index, item] of data.workItems.entries()) {
         const response = await fetch("/api/expense-records", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...cloudScope, item, operation: item.isNew ? "create" : "update" }) });
@@ -691,7 +691,7 @@ export function ExpenseRequestEntryForm({ teams = masterData.teams }: { teams?: 
     if (selectedRequester?.department === "Event Activation / Mkt") {
       let missing = false;
       data.workItems.forEach((item, index) => {
-        if (item.accommodationOnly) return;
+        if (item.accommodationOnly || item.otherExpenseOnly) return;
         for (const field of ["startTime", "endTime"] as const) if (!item[field]) {
           form.setError(`workItems.${index}.${field}`, { message: "กรุณากรอกเวลา" }); missing = true;
         }

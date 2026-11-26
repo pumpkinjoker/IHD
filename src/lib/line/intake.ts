@@ -4,7 +4,8 @@ export type IntakeStep = "idle" | "photo" | "subject" | "location" | "review" | 
 export type IntakeDraft = {
   startTime?: string;
   endTime?: string;
-  kind?: "accommodation";
+  kind?: "accommodation" | "other";
+  otherExpense?: number;
   accommodation?: number;
   workDate: string;
   imageId: string | null;
@@ -20,6 +21,7 @@ export type IntakeState = {
 export type IntakeAction =
   | { type: "start" }
   | { type: "startAccommodation" }
+  | { type: "startOther" }
   | { type: "cancel" }
   | { type: "confirm" }
   | { type: "editMenu" }
@@ -64,7 +66,7 @@ function validWorkDate(value: string, today: string) {
 
 function review(draft: IntakeDraft): IntakeReply {
   return {
-    text: draft.kind === "accommodation" ? `ตรวจสอบเบิกค่าที่พัก\nวันที่: ${draft.workDate}\nค่าที่พัก: ${draft.accommodation?.toLocaleString("th-TH")} บาท` : `ตรวจสอบรายการก่อนบันทึก\nวันที่: ${draft.workDate}\nรูป: 1 รูป\nหัวข้องาน: ${draft.subject}\nสถานที่: ${draft.location}${draft.startTime ? `\nเวลา: ${draft.startTime} – ${draft.endTime ?? ""} น.` : ""}`,
+    text: draft.kind === "other" ? `ตรวจสอบเบิกอื่น ๆ\nวันที่: ${draft.workDate}\nรูป: 1 รูป\nหัวข้อการเบิก: ${draft.subject}\nจำนวนเงิน: ${draft.otherExpense?.toLocaleString("th-TH")} บาท` : draft.kind === "accommodation" ? `ตรวจสอบเบิกค่าที่พัก\nวันที่: ${draft.workDate}\nค่าที่พัก: ${draft.accommodation?.toLocaleString("th-TH")} บาท` : `ตรวจสอบรายการก่อนบันทึก\nวันที่: ${draft.workDate}\nรูป: 1 รูป\nหัวข้องาน: ${draft.subject}\nสถานที่: ${draft.location}${draft.startTime ? `\nเวลา: ${draft.startTime} – ${draft.endTime ?? ""} น.` : ""}`,
     buttons: [
       { label: "ใช้แล้วข้อมูลถูกต้องเวรี่กู้ด", data: "intake:confirm" },
       { label: "แก้ไข", data: "intake:edit-menu" },
@@ -90,11 +92,11 @@ export function transitionIntake(
     return { state: { step: "date", draft: { kind: "accommodation", workDate: bangkokDate(now), imageId: null, subject: "เบิกค่าที่พัก", location: "" } },
       reply: { text: "วันที่เข้าพักวันที่เท่าไหร่ครับ", buttons: [cancelButton] } };
   }
-  if (action.type === "start") {
+  if (action.type === "start" || action.type === "startOther") {
     if (current.step !== "idle") return unchanged("มีรายการที่กำลังทำอยู่ กรุณาทำต่อ หรือกดยกเลิกก่อนเริ่มรายการใหม่");
     return {
-      state: { step: "photo", draft: { workDate: bangkokDate(now), imageId: null, subject: "", location: "" } },
-      reply: { text: "ถ่ายรูปหรือเลือกรูปหน้างานส่งมา 1 รูปครับ", buttons: [cancelButton] }
+      state: { step: "photo", draft: { ...(action.type === "startOther" ? { kind: "other" as const } : {}), workDate: bangkokDate(now), imageId: null, subject: "", location: "" } },
+      reply: { text: action.type === "startOther" ? "ส่งรูปสลิปหรือหลักฐานการเบิก 1 รูปครับ" : "ถ่ายรูปหรือเลือกรูปหน้างานส่งมา 1 รูปครับ", buttons: [cancelButton] }
     };
   }
   if (!current.draft || current.step === "idle") {
@@ -108,8 +110,8 @@ export function transitionIntake(
       ...(draft.kind === "accommodation" ? [{ label: "แก้ค่าที่พัก", data: "intake:edit:amount" }] : [
       { label: "เปลี่ยนรูป", data: "intake:edit:photo" },
       { label: "แก้หัวข้องาน", data: "intake:edit:subject" },
-      { label: "แก้สถานที่", data: "intake:edit:location" },
-      ...(requiresWorkTime ? [{ label: "แก้เวลา", data: "intake:edit:startTime" }] : [])]),
+      ...(draft.kind === "other" ? [{ label: "แก้จำนวนเงิน", data: "intake:edit:amount" }] : [{ label: "แก้สถานที่", data: "intake:edit:location" }]),
+      ...(requiresWorkTime && !draft.kind ? [{ label: "แก้เวลา", data: "intake:edit:startTime" }] : [])]),
       { label: "เปลี่ยนวันที่", data: "intake:edit:date" },
       { label: "แก้เดือน", data: "intake:edit:dateMonth" },
       { label: "แก้ปี", data: "intake:edit:dateYear" },
@@ -119,7 +121,8 @@ export function transitionIntake(
   if (action.type === "edit") {
     if (current.step !== "review") return unchanged("กรุณาทำขั้นตอนปัจจุบันให้เสร็จก่อนแก้ไขครับ");
     if (draft.kind === "accommodation" && !["date", "day", "dateMonth", "dateYear", "amount"].includes(action.field)) return unchanged("รายการค่าที่พักแก้ไขวันที่และจำนวนเงินได้ครับ");
-    if (draft.kind !== "accommodation" && action.field === "amount") return unchanged("กรุณาแก้ยอดเบี้ยเลี้ยงในเอกสารครับ");
+    if (draft.kind === "other" && ["location", "startTime", "endTime"].includes(action.field)) return unchanged("รายการเบิกอื่น ๆ แก้ไขรูป หัวข้อ วันที่ และจำนวนเงินได้ครับ");
+    if (!draft.kind && action.field === "amount") return unchanged("กรุณาแก้ยอดเบี้ยเลี้ยงในเอกสารครับ");
     if (action.field === "date" && draft.kind === "accommodation") return {
       state: current, reply: { text: "ต้องการแก้ไขวันที่ เดือน หรือปีครับ", buttons: [
         { label: "แก้วันที่", data: "intake:edit:day" },
@@ -134,7 +137,7 @@ export function transitionIntake(
       dateYear: "แก้เป็นปีอะไรครับ พิมพ์ปี พ.ศ. หรือ ค.ศ.",
       startTime: "เริ่มเวลาเท่าไหร่ครับ",
       endTime: "ถึงเวลาเท่าไหร่ครับ",
-      amount: "ค่าที่พักที่ต้องการเบิกเท่าไหร่ครับ ใส่เฉพาะตัวเลขนะครับ",
+      amount: draft.kind === "other" ? "จำนวนเงินเท่าไหร่ครับ ใส่เฉพาะตัวเลขนะครับ" : "ค่าที่พักที่ต้องการเบิกเท่าไหร่ครับ ใส่เฉพาะตัวเลขนะครับ",
       photo: "ส่งรูปใหม่ 1 รูปเพื่อแทนรูปเดิมครับ",
       subject: "พิมพ์หัวข้องานใหม่ครับ",
       location: "พิมพ์สถานที่ใหม่ครับ",
@@ -143,24 +146,24 @@ export function transitionIntake(
     return { state: { step: action.field === "day" ? "date" : action.field, draft }, reply: { text: prompts[action.field], buttons: [cancelButton] } };
   }
   if (action.type === "confirm") {
-    if (current.step === "review" && draft.kind !== "accommodation" && requiresWorkTime && (!draft.startTime || !draft.endTime)) return {
+    if (current.step === "review" && !draft.kind && requiresWorkTime && (!draft.startTime || !draft.endTime)) return {
       state: { step: "startTime", draft }, reply: { text: "เริ่มเวลาเท่าไหร่ครับ", buttons: [cancelButton] }
     };
-    if (current.step !== "review" || (draft.kind === "accommodation" ? !draft.accommodation : !draft.imageId || !draft.subject || !draft.location || (requiresWorkTime && (!draft.startTime || !draft.endTime)))) {
+    if (current.step !== "review" || (draft.kind === "accommodation" ? !draft.accommodation : draft.kind === "other" ? !draft.imageId || !draft.subject || !draft.otherExpense : !draft.imageId || !draft.subject || !draft.location || (requiresWorkTime && (!draft.startTime || !draft.endTime)))) {
       return unchanged("กรุณาส่งรูป หัวข้องาน และสถานที่ให้ครบก่อนยืนยันครับ");
     }
     return {
       state: INITIAL_INTAKE_STATE,
       entry: { ...draft, imageId: draft.imageId ?? "" },
-      reply: { text: draft.kind === "accommodation" ? "บันทึกค่าที่พักแล้วครับ" : "บันทึกรายการหน้างานแล้วครับ", buttons: [{ label: "เพิ่มข้อมูล", data: "intake:start" }] }
+      reply: { text: draft.kind === "other" ? "บันทึกเบิกอื่น ๆ แล้วครับ" : draft.kind === "accommodation" ? "บันทึกค่าที่พักแล้วครับ" : "บันทึกรายการหน้างานแล้วครับ", buttons: [{ label: "เพิ่มข้อมูล", data: "intake:start" }] }
     };
   }
   if (action.type === "image") {
     if (current.step !== "photo") return unchanged("รายการนี้ใช้รูปเดียว หากต้องการเปลี่ยนรูป ให้กดเปลี่ยนรูปในหน้าสรุปครับ");
     if (!action.imageId.trim()) return unchanged("รับรูปไม่สำเร็จ กรุณาส่งรูปใหม่ครับ");
     draft.imageId = action.imageId;
-    if (draft.subject && draft.location) return { state: { step: "review", draft }, reply: review(draft) };
-    return { state: { step: "subject", draft }, reply: { text: "งานนี้หัวข้ออะไรครับ?", buttons: [cancelButton] } };
+    if (draft.subject && (draft.kind === "other" ? draft.otherExpense : draft.location)) return { state: { step: "review", draft }, reply: review(draft) };
+    return { state: { step: "subject", draft }, reply: { text: draft.kind === "other" ? "หัวข้อการเบิกอะไรครับ?" : "งานนี้หัวข้ออะไรครับ?", buttons: [cancelButton] } };
   }
   if (action.type !== "text") return unchanged("ขั้นตอนนี้รับรูปหรือข้อความตามที่บอตถามครับ");
   const value = action.text.trim();
@@ -192,12 +195,17 @@ export function transitionIntake(
     if (draft.kind === "accommodation" && !draft.accommodation) return { state: { step: "amount", draft }, reply: { text: "ค่าที่พักที่ต้องการเบิกเท่าไหร่ครับ ใส่เฉพาะตัวเลขนะครับ", buttons: [cancelButton] } };
   } else if (current.step === "amount") {
     if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/.test(value)) return unchanged("เอาแค่ราคาพอครับ ถ้าใส่หน่วยมาด้วยระบบกรอกข้อมูลในช่องไม่ได้จ้า");
-    if (!Number.isFinite(Number(value.replaceAll(",", ""))) || Number(value.replaceAll(",", "")) <= 0) return unchanged("กรุณากรอกค่าที่พักมากกว่า 0 บาท และทศนิยมไม่เกิน 2 ตำแหน่งครับ");
-    draft.accommodation = Number(value.replaceAll(",", ""));
+    if (!Number.isFinite(Number(value.replaceAll(",", ""))) || Number(value.replaceAll(",", "")) <= 0) return unchanged("กรุณากรอกจำนวนเงินมากกว่า 0 บาท และทศนิยมไม่เกิน 2 ตำแหน่งครับ");
+    if (draft.kind === "other") draft.otherExpense = Number(value.replaceAll(",", ""));
+    else draft.accommodation = Number(value.replaceAll(",", ""));
   } else {
     if (!value || value.length > 300) return unchanged("กรุณาพิมพ์ข้อมูล 1–300 ตัวอักษรครับ");
     if (current.step === "subject") {
       draft.subject = value;
+      if (draft.kind === "other") {
+        if (!draft.otherExpense) return { state: { step: "amount", draft }, reply: { text: "จำนวนเงินเท่าไหร่ครับ ใส่เฉพาะตัวเลขนะครับ", buttons: [cancelButton] } };
+        return { state: { step: "review", draft }, reply: review(draft) };
+      }
       if (!draft.location) return { state: { step: "location", draft }, reply: { text: "สถานที่ปฏิบัติงานที่ไหนครับ?", buttons: [cancelButton] } };
     } else {
       draft.location = value;
@@ -215,6 +223,7 @@ export function parseIntakePostback(data: string): IntakeAction {
     case "intake:edit:dateYear": return { type: "edit", field: "dateYear" };
     case "intake:edit:startTime": return { type: "edit", field: "startTime" };
     case "intake:edit:endTime": return { type: "edit", field: "endTime" };
+    case "intake:other": return { type: "startOther" };
     case "intake:accommodation": return { type: "startAccommodation" };
     case "intake:edit:amount": return { type: "edit", field: "amount" };
     case "intake:start": return { type: "start" };

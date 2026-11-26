@@ -13,7 +13,7 @@ const row = { id: "event-1", data: entry };
 const rollback = vi.fn(async () => undefined);
 const commit = vi.fn(async () => undefined);
 let failUpdate = false;
-let rows: { id: string; data: typeof entry & { kind?: "accommodation"; expense?: { accommodation: number; perDiem: number } } }[] = [row];
+let rows: { id: string; data: typeof entry & { kind?: "accommodation" | "other"; otherExpense?: number; expense?: { accommodation?: number; perDiem: number; otherExpense?: number } } }[] = [row];
 let updateBody: Record<string, unknown> | undefined;
 const request = (body?: unknown) => new Request("http://127.0.0.1:3000/api/expense-records?employeeId=12345678&month=2026-10", body ? { method: "POST", headers: { origin: "http://127.0.0.1:3000" }, body: JSON.stringify(body) } : undefined);
 const item = () => ({ ...createDefaultExpenseWorkItem(), id: row.id, workDate: entry.workDate, subject: "แก้ไขจากเว็บ", location: entry.location, evidenceImage: { fileName: "old.png", mimeType: "image/png", dataUrl: `data:image/png;base64,${png.toString("base64")}` } });
@@ -156,4 +156,15 @@ it("deletes only an existing row belonging to the chosen employee and month", as
   expect((await DELETE(request({ ...body, id: "foreign" }))).status).toBe(404);
   expect((await DELETE(request({ ...body, month: "2026-08" }))).status).toBe(400);
   expect(remove).toHaveBeenCalledOnce();
+});
+
+
+it("loads and edits a LINE receipt on a date shared with a work entry", async () => {
+  rows = [{ id: row.id, data: { ...entry, kind: "other", otherExpense: 1250.5, expense: { perDiem: 0, otherExpense: 1250.5 } } }, { id: "work-same-date", data: entry }];
+  const loaded = await GET(request());
+  const body = await loaded.json();
+  expect(body.items[0]).toMatchObject({ otherExpenseOnly: true, otherExpense: 1250.5, perDiem: 0 });
+  const saved = await POST(request({ employeeId: entry.employeeId, month: "2026-10", item: { ...body.items[0], otherExpense: 75.25 } }));
+  expect(saved.status).toBe(200);
+  expect(updateBody).toMatchObject({ data: { kind: "other", expense: { otherExpenseOnly: true, otherExpense: 75.25, perDiem: 0 } } });
 });

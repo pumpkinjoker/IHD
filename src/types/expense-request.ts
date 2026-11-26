@@ -24,6 +24,7 @@ export type ExpenseWorkItem = {
   evidenceImage: EvidenceImage | null;
   evidenceExpired?: boolean;
   accommodationOnly?: boolean;
+  otherExpenseOnly?: boolean;
   isNew?: boolean;
 };
 

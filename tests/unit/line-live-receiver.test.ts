@@ -90,6 +90,7 @@ beforeAll(async () => {
   await db.exec("create table public.line_evidence_files(reference text primary key,employee_id text,work_date date,purged_at timestamptz);");
   await db.exec(readFileSync("supabase/migrations/20261027032608_line_supabase_evidence_reference.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/20261101065246_line_accommodation_intake.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/20261126000100_line_other_expense.sql", "utf8"));
 }, 30_000);
 beforeEach(async () => {
   sequence = 0;
@@ -117,13 +118,13 @@ describe("real LINE processing with durable SQL transactions", () => {
     await h.receiver.receive([postback(confirm)]);
     await h.receiver.receive([message("text", "เมนู")]);
     const buttons = h.line.reply.mock.calls.at(-1)![1].buttons;
-    expect(buttons.map((button) => button.label)).toEqual(["เพิ่มข้อมูล", "เบิกค่าที่พัก", "ตารางสรุป", "ตารางของเดือนที่แล้ว", "ลิงก์เอกสารเบิก"]);
-    expect(buttons.map((button) => button.data.split("|")[0])).toEqual(["intake:start", "intake:accommodation", "summary:2026-10:0", "summary:2026-09:0", "summary-link:2026-10"]);
+    expect(buttons.map((button) => button.label)).toEqual(["เพิ่มข้อมูล", "เบิกค่าที่พัก", "เบิกอื่น ๆ", "ตารางสรุป", "ตารางของเดือนที่แล้ว", "ลิงก์เอกสารเบิก"]);
+    expect(buttons.map((button) => button.data.split("|")[0])).toEqual(["intake:start", "intake:accommodation", "intake:other", "summary:2026-10:0", "summary:2026-09:0", "summary-link:2026-10"]);
     // The entire real menu must stay text + quick replies, even with last month added.
     const renderedMenu = toLineMessage(h.line.reply.mock.calls.at(-1)![1]);
     expect(renderedMenu.type).toBe("text");
     if (renderedMenu.type !== "text") throw new Error("Menu must remain quick replies");
-    expect(renderedMenu.quickReply?.items).toHaveLength(5);
+    expect(renderedMenu.quickReply?.items).toHaveLength(6);
     expect(renderedMenu.quickReply?.items.every(item => item.action.label.length <= 20)).toBe(true);
   });
   it("requests an owned summary link without clearing the draft", async () => {
@@ -390,4 +391,36 @@ it("opens last month's owned summary and printable link while preserving the cur
   expect(link).toHaveBeenCalledWith(employee, "2026-09", true);
   const session = await db.query<{ state: { conversation: { intake: { step: string } } } }>("select state from public.line_sessions where user_id='user-1'");
   expect(session.rows[0].state.conversation.intake.step).toBe("review");
+});
+
+it.each([true, false])("keeps separate receipts alongside daily work and lodging (work first: %s)", async (workFirst) => {
+  const h = harness();
+  const saveWork = async () => {
+    await h.receiver.receive([message("image"), message("text", "งานถ่ายทำ"), message("text", "บางนา")]);
+    const button = h.line.reply.mock.calls.at(-1)![1].buttons.find(b => b.data.startsWith("intake:confirm|"))!;
+    await h.receiver.receive([postback(button.data)]);
+  };
+  await register(h);
+  if (workFirst) await saveWork();
+  else {
+    const cancel = h.line.reply.mock.calls.at(-1)![1].buttons.find(b => b.data.startsWith("intake:cancel|"))!;
+    await h.receiver.receive([postback(cancel.data)]);
+  }
+  for (const amount of [1250.5, 75.25]) {
+    await h.receiver.receive([postback("intake:other"), message("image"), message("text", "ค่าอุปกรณ์")]);
+    expect(h.line.reply.mock.calls.at(-1)![1].text).toContain("จำนวนเงิน");
+    await h.receiver.receive([message("text", String(amount))]);
+    const button = h.line.reply.mock.calls.at(-1)![1].buttons.find(b => b.data.startsWith("intake:confirm|"))!;
+    await h.receiver.receive([postback(button.data)]);
+  }
+  if (!workFirst) await saveWork();
+  await h.receiver.receive([postback("intake:accommodation"), message("text", "26"), message("text", "900")]);
+  const button = h.line.reply.mock.calls.at(-1)![1].buttons.find(b => b.data.startsWith("intake:confirm|"))!;
+  await h.receiver.receive([postback(button.data)]);
+  const rows = await db.query<{ data: { kind?: string; expense?: { otherExpense?: number; perDiem?: number; accommodation?: number } } }>("select data from line_work_entries order by created_at,id");
+  expect(rows.rows).toHaveLength(3);
+  const receipts = rows.rows.filter(row => row.data.kind === "other");
+  expect(receipts.map(row => row.data.expense?.otherExpense).sort()).toEqual([1250.5, 75.25].sort());
+  expect(receipts.every(row => row.data.expense?.perDiem === 0)).toBe(true);
+  expect(rows.rows.find(row => row.data.kind !== "other")?.data.expense?.accommodation).toBe(900);
 });

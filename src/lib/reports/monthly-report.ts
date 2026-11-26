@@ -22,7 +22,7 @@ export const monthlyReportSchema = z.object({
   title: z.string(), expiresAt: z.iso.datetime(), requester: requesterSchema,
   preview: z.boolean().optional().default(false),
   draft: z.object({ teamKey: z.string(), requesterKey: z.string(), documentDate: z.string(),
-    workItems: z.array(expenseWorkItemDraftSchema.extend({ evidenceImage: evidenceImageSchema.extend({ dataUrl: signedUrlSchema }).nullable() })).min(1).max(31) })
+    workItems: z.array(expenseWorkItemDraftSchema.extend({ evidenceImage: evidenceImageSchema.extend({ dataUrl: signedUrlSchema }).nullable() })).min(1).max(500) })
 }).superRefine((report, ctx) => {
   if (report.requester.employeeId !== report.draft.requesterKey || report.draft.workItems.some((item) => !item.workDate.startsWith(report.month + "-")))
     ctx.addIssue({ code: "custom", message: "Report ownership or period mismatch" });
@@ -35,6 +35,6 @@ export function reportRequester(employee: { employee_id: string; name: string; e
   const [firstName, ...rest] = employee.name.trim().split(/\s+/);
   return { employeeId: employee.employee_id, name: employee.name, firstName, lastName: rest.join(" "), email: employee.email, position: employee.position, department: employee.team };
 }
-export function reportWorkItem(row: { id: string; data: { workDate: string; subject: string; location: string; kind?: "accommodation"; startTime?: string; endTime?: string; expense?: Partial<ExpenseWorkItem> } }): ExpenseWorkItem {
-  return { ...createDefaultExpenseWorkItem(), ...(row.data.startTime ? { startTime: row.data.startTime } : {}), ...(row.data.endTime ? { endTime: row.data.endTime } : {}), ...row.data.expense, id: row.id, workDate: row.data.workDate, subject: row.data.subject, location: row.data.location, evidenceImage: null, evidenceExpired: false, accommodationOnly: row.data.kind === "accommodation" };
+export function reportWorkItem(row: { id: string; data: { workDate: string; subject: string; location: string; kind?: "accommodation" | "other"; otherExpense?: number; startTime?: string; endTime?: string; expense?: Partial<ExpenseWorkItem> } }): ExpenseWorkItem {
+  return { ...createDefaultExpenseWorkItem(), ...(row.data.kind === "other" ? { perDiem: 0, startTime: "", endTime: "", otherExpense: row.data.otherExpense ?? 0, otherExpenseOnly: true } : {}), ...(row.data.startTime ? { startTime: row.data.startTime } : {}), ...(row.data.endTime ? { endTime: row.data.endTime } : {}), ...row.data.expense, id: row.id, workDate: row.data.workDate, subject: row.data.subject, location: row.data.location, evidenceImage: null, evidenceExpired: false, accommodationOnly: row.data.kind === "accommodation" };
 }

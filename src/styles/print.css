@@ -1,4 +1,4 @@
-.monthly-report-screen .expense-request-page:not(.supporting-evidence-page) {
+.monthly-report-screen .expense-request-page:not(.supporting-evidence-page):not(.standalone-evidence-page) {
   height: auto;
   min-height: 297mm;
 }

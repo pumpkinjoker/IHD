@@ -30,7 +30,7 @@ export class SupabaseLineStore implements LineStore {
   }
   async employeeEntries(employeeId: string, month: string) {
     const params = new URLSearchParams({ employee_id: `eq.${employeeId}`, select: "id,data",
-      and: `(work_date.gte.${month}-01,work_date.lt.${nextMonthStart(month)})`, order: "work_date.asc", limit: "31" });
+      and: `(work_date.gte.${month}-01,work_date.lt.${nextMonthStart(month)})`, order: "work_date.asc,id.asc", limit: "500" });
     return this.call(`line_work_entries?${params}`, undefined, "GET") as Promise<{ id: string; data: EmployeeWorkEntry & { expense?: import("@/types/expense-request").ExpenseWorkItem } }[]>;
   }
   async updateEmployeeEntry(id: string, employeeId: string, previous: EmployeeWorkEntry, data: EmployeeWorkEntry) {
@@ -60,7 +60,7 @@ export class SupabaseLineStore implements LineStore {
     if (!response.ok || (await response.json()).length !== 1) throw new Error("รายการเปลี่ยนไปแล้ว กรุณาโหลดข้อมูลใหม่");
   }
   async hasEntryForDate(employeeId: string, date: string, kind?: "work" | "accommodation") {
-    const params = new URLSearchParams({ employee_id: `eq.${employeeId}`, work_date: `eq.${date}`, select: "data", limit: "1" });
+    const params = new URLSearchParams({ employee_id: `eq.${employeeId}`, work_date: `eq.${date}`, select: "data" });
     const rows = await this.call(`line_work_entries?${params}`, undefined, "GET") as { data: ExpenseEntry }[];
     return rows.some(row => !kind || hasExpenseKind(row.data, kind));
   }

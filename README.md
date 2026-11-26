@@ -130,3 +130,17 @@ expire with their work month at the start of the third month.
 
 Email from `inhouse.mkt@toagroup.com` is not connected. The agreed fallback is
 the private LINE summary link, not an automatically attached PDF or sent email.
+
+### Other expenses and receipt pages
+
+LINE's “เบิกอื่น ๆ” menu collects one receipt image, the expense subject, then a
+positive amount (up to two decimal places) before confirmation. These claims are
+stored separately from daily work and lodging, including multiple receipts on the
+same date, with zero default daily allowance. Web edits and monthly reports retain
+the amount in `otherExpense`.
+
+Images on items with other expenses appear after all supporting work-photo forms,
+one plain receipt per A4 page. Images keep their aspect ratio and fit the printable
+width/height without cropping. Apply migration
+`20261126000100_line_other_expense.sql` before releasing this LINE flow; local mode
+applies it automatically.

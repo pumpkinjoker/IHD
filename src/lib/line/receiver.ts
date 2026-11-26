@@ -77,13 +77,14 @@ export function createLineReceiver(deps: ReceiverDependencies): DurableLineRecei
             summaryRequest = deps.summary ? parseSummaryPostback(data) : null;
             linkRequest = deps.summaryLink ? parseSummaryLinkPostback(data) : null;
             // Permanent menu actions can start either kind of draft without context.
-            staleButton = !["intake:start", "intake:accommodation"].includes(data) && (!context || context !== claim.state?.buttonContext);
+            staleButton = !["intake:start", "intake:accommodation", "intake:other"].includes(data) && (!context || context !== claim.state?.buttonContext);
             action = eventToIntakeAction({ ...event, postback: { data } })!;
           }
           if (action.type === "text" && ["เพิ่มข้อมูล", "เพิ่มข้อมูลหน้างาน"].includes(action.text.trim()) && current.onboarding === "idle" && current.intake.step === "idle") {
             action = { type: "start" };
           }
           if (action.type === "text" && action.text.trim() === "เบิกค่าที่พัก" && current.onboarding === "idle" && current.intake.step === "idle") action = { type: "startAccommodation" };
+          if (action.type === "text" && /^เบิกอื่น\s*ๆ$/.test(action.text.trim()) && current.onboarding === "idle" && current.intake.step === "idle") action = { type: "startOther" };
           const validPhotoStep = action.type === "image" && current.employee &&
             (current.intake.step === "idle" || current.intake.step === "photo");
           let mediaError: string | null = null;
@@ -128,12 +129,12 @@ export function createLineReceiver(deps: ReceiverDependencies): DurableLineRecei
           if (result.entry) {
             hasMediaLease = hasMediaLease || await deps.store.claimMedia(lease);
             if (!hasMediaLease) throw new Error("Media archive is busy");
-            if (await deps.store.hasEntryForDate(result.entry.employeeId, result.entry.workDate, result.entry.kind === "accommodation" ? "accommodation" : "work")) {
+            if (result.entry.kind !== "other" && await deps.store.hasEntryForDate(result.entry.employeeId, result.entry.workDate, result.entry.kind === "accommodation" ? "accommodation" : "work")) {
               result = { state: current, reply: { text: `วันที่ ${result.entry.workDate} มีรายการ${result.entry.kind === "accommodation" ? "ค่าที่พัก" : "หน้างาน"}แล้วครับ กรุณาแก้ไขยอดเดิมในเอกสาร หรือเปลี่ยนวันที่`, buttons: [{ label: "เปลี่ยนวันที่", data: "intake:edit:date" }, { label: "ยกเลิก", data: "intake:cancel" }] } };
             } else if (result.entry.imageId) await deps.archive.placeEvidence(result.entry.imageId, result.state.employee!, result.entry.workDate);
           }
           const buttons = [...result.reply.buttons];
-          if (result.state.employee && result.state.onboarding === "idle" && result.state.intake.step === "idle") buttons.push({ label: "เบิกค่าที่พัก", data: "intake:accommodation" });
+          if (result.state.employee && result.state.onboarding === "idle" && result.state.intake.step === "idle") buttons.push({ label: "เบิกค่าที่พัก", data: "intake:accommodation" }, { label: "เบิกอื่น ๆ", data: "intake:other" });
           const summaryData = `summary:${linkRequest?.month || summaryRequest?.month || recordRequest?.month || month}:0`;
           if (deps.summary && result.state.employee && result.state.onboarding === "idle" && !buttons.some((button) => button.data === summaryData) && (menuRequest || summaryRequest || recordRequest || result.state.intake.step === "idle" || (result.state.intake.step === "photo" && !result.state.intake.draft?.imageId))) {
             buttons.push({ label: "ตารางสรุป", data: summaryData });

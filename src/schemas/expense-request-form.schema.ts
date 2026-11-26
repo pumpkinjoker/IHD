@@ -40,6 +40,7 @@ export const expenseWorkItemDraftSchema = z
     evidenceImage: evidenceImageSchema.nullable(),
     evidenceExpired: z.boolean().optional(),
     accommodationOnly: z.boolean().optional(),
+    otherExpenseOnly: z.boolean().optional(),
     isNew: z.boolean().optional()
   })
   .strip();
@@ -99,6 +100,7 @@ export const expenseRequestFormSchema = expenseRequestDraftDataSchema
   .superRefine((form, ctx) => {
     const dates = new Set<string>();
     form.workItems.forEach((item, index) => {
+      if (item.otherExpenseOnly) return;
       if (item.workDate && dates.has(item.workDate)) ctx.addIssue({ code: "custom", path: ["workItems", index, "workDate"], message: "บันทึกได้วันละหนึ่งงาน" });
       dates.add(item.workDate);
     });

@@ -93,12 +93,12 @@ export async function POST(request: Request) {
     lease = randomUUID();
     if (!await store.claimMedia(lease)) { lease = undefined; return json({ error: "กำลังบันทึกรายการอื่น กรุณาลองใหม่" }, 409); }
     const [employee, rows] = await Promise.all([store.findEmployee(employeeId), store.employeeEntries(employeeId, month)]);
-    if (employee?.team === "Event Activation / Mkt" && !item.accommodationOnly && (!item.startTime || !item.endTime)) return json({ error: "กรุณากรอกเวลาเริ่มต้นและเวลาสิ้นสุด" }, 400);
+    if (employee?.team === "Event Activation / Mkt" && !item.accommodationOnly && !item.otherExpenseOnly && (!item.startTime || !item.endTime)) return json({ error: "กรุณากรอกเวลาเริ่มต้นและเวลาสิ้นสุด" }, 400);
     const creating = parsed.data.operation === "create";
     const entryId = creating && !item.id.startsWith(`web:${employeeId}:`) ? `web:${employeeId}:${item.id}` : item.id;
     const row = rows.find((row) => row.id === entryId);
     if (!employee?.active || (!creating && !row)) return json({ error: "ไม่พบรายการของพนักงานในเดือนนี้" }, 404);
-    if (rows.some((row) => row.id !== entryId && row.data.workDate === item.workDate)) return json({ error: "บันทึกได้วันละหนึ่งงาน วันที่นี้มีรายการแล้ว" }, 409);
+    if (!item.otherExpenseOnly && rows.some((row) => row.id !== entryId && row.data.kind !== "other" && row.data.workDate === item.workDate)) return json({ error: "บันทึกได้วันละหนึ่งงาน วันที่นี้มีรายการแล้ว" }, 409);
     const archive = configuredEvidenceArchive();
     if (!row) {
       if (item.evidenceExpired) return json({ error: "รายการใหม่ต้องแนบรูปหลักฐาน" }, 400);
@@ -112,10 +112,12 @@ export async function POST(request: Request) {
       }
       await store.createEmployeeEntry(entryId, employeeId, { employeeId, employeeName: employee.name, imageId,
         workDate: item.workDate, subject: item.subject, location: item.location, startTime: item.startTime, endTime: item.endTime,
+        ...(item.otherExpenseOnly ? { kind: "other" as const, otherExpense: item.otherExpense ?? 0 } : {}),
         ...(item.accommodationOnly ? { kind: "accommodation" as const, accommodation: item.accommodation ?? 0 } : {}),
         expense: { ...item, id: entryId, isNew: false, evidenceImage: null, evidenceExpired: false } } as import("@/lib/line/employee-intake").EmployeeWorkEntry);
       return json({ saved: true, id: entryId });
     }
+    if (Boolean(item.otherExpenseOnly) !== (row.data.kind === "other")) return json({ error: "ประเภทรายการไม่ตรงกับข้อมูลเดิม" }, 400);
     const accommodationOnly = row.data.kind === "accommodation";
     if (Boolean(item.accommodationOnly) !== accommodationOnly) return json({ error: "ประเภทรายการไม่ตรงกับข้อมูลเดิม" }, 400);
     const expired = !accommodationOnly && archive instanceof SupabaseEvidenceArchive && await archive.isExpired(row.data.imageId);

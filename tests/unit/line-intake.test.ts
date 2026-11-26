@@ -88,3 +88,25 @@ describe("LINE work entry conversation", () => {
     expect(parseIntakePostback("intake:delete-all")).toEqual({ type: "unsupported" });
   });
 });
+
+it("collects other expense photo, subject and amount without work location or Event times", () => {
+  let state = INITIAL_INTAKE_STATE;
+  const send = (action: IntakeAction) => {
+    const result = transitionIntake(state, action, now, true);
+    state = result.state;
+    return result;
+  };
+  send(parseIntakePostback("intake:other"));
+  expect(send({ type: "confirm" }).entry).toBeUndefined();
+  send({ type: "image", imageId: "drive:receipt" });
+  expect(send({ type: "text", text: "ค่าอุปกรณ์" }).reply.text).toContain("จำนวนเงิน");
+  for (const text of ["0", "-1", "10.999", "NaN", "100 บาท"]) expect(send({ type: "text", text }).state.step).toBe("amount");
+  expect(send({ type: "text", text: "1,250.50" }).state.step).toBe("review");
+  send({ type: "edit", field: "amount" });
+  send({ type: "text", text: "750.25" });
+  send({ type: "edit", field: "subject" });
+  expect(send({ type: "text", text: "อุปกรณ์ถ่ายทำ" }).state.step).toBe("review");
+  send({ type: "edit", field: "photo" });
+  expect(send({ type: "image", imageId: "drive:new-receipt" }).state.step).toBe("review");
+  expect(send({ type: "confirm" }).entry).toMatchObject({ kind: "other", otherExpense: 750.25, location: "", subject: "อุปกรณ์ถ่ายทำ", imageId: "drive:new-receipt" });
+});

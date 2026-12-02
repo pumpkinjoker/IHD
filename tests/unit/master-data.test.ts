@@ -70,7 +70,7 @@ describe("master data", () => {
     for (const member of masterData.teams[0].members.filter((member) => member.employeeId !== "11240752")) {
       expect(findApproverForRequester(member)).toMatchObject({
         name: "บรรณพรต บาลใจ",
-        position: "S3"
+        position: "S3, In House Production"
       });
     }
     for (const member of masterData.teams[1].members) {
@@ -103,7 +103,7 @@ describe("master data", () => {
       department: "Event Activation / Mkt"
     };
     expect(findApproverForRequester(requester)).toMatchObject({
-      employeeId: "11240642", name: "กิติชัย ซุง", position: "M2"
+      employeeId: "11240642", name: "กิติชัย ซุง", position: "M2, Event Activation / Mkt"
     });
   });
 

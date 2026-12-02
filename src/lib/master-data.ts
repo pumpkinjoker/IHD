@@ -41,11 +41,14 @@ export function findApproverForRequester(requester: TeamMember | null) {
     ? masterData.teams.find((team) => team.name === requester.department)?.key ??
       `directory:${requester.department}`
     : undefined;
-  const approverId = teamKey ? masterData.approvers.byTeam?.[teamKey]?.employeeId : undefined;
+  const approvalConfig = teamKey ? masterData.approvers.byTeam?.[teamKey] : undefined;
+  const approverId = approvalConfig?.employeeId;
   const teamApprover = approverId ? findRequesterByKey(approverId) : null;
 
   if (teamApprover && teamApprover.employeeId !== requester?.employeeId) {
-    return teamApprover;
+    return approvalConfig?.includeDepartmentInPosition
+      ? { ...teamApprover, position: `${teamApprover.position}, ${teamApprover.department}` }
+      : teamApprover;
   }
 
   return masterData.approvers.authorizedBy;

@@ -96,4 +96,13 @@ describe("master data", () => {
       .toEqual(masterData.approvers.authorizedBy);
   });
 
+  it("keeps Noppakhun as the approver for Event directory requesters", () => {
+    const requester = {
+      ...masterData.teams[0].members[0],
+      employeeId: "event-directory-employee",
+      department: "Event Activation / Mkt"
+    };
+    expect(findApproverForRequester(requester)).toEqual(masterData.approvers.authorizedBy);
+  });
+
 });

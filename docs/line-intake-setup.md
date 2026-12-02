@@ -448,3 +448,8 @@ emails and employee IDs can be searched in the requester dropdown. Existing team
 keys are preserved for saved drafts. Directory failures show a retry message
 instead of quietly falling back to outdated staff in production. Local runs
 without database configuration retain the sample directory.
+
+
+### Authoritative master data (2026-12-02)
+
+Maintain the complete employee directory and team approval references in `src/data/master-data.json`. Production `pnpm build` synchronizes that file into `ihd_employee_directory` after Next.js builds successfully and verifies the result. Preview and local builds do not synchronize. Web and LINE continue to read the same Supabase directory, while document approvers resolve employee IDs from the JSON. Removed employees become inactive without deleting historical records. See README “Master data maintenance” for the one-time migration and manual sync command. Earlier directory-maintenance notes describe the previous setup.

@@ -83,6 +83,52 @@
           "position": "S2"
         }
       ]
+    },
+    {
+      "key": "event-activation-marketing",
+      "name": "Event Activation / Mkt",
+      "members": [
+        {
+          "employeeId": "11240642",
+          "firstName": "กิติชัย",
+          "lastName": "ซุง",
+          "name": "กิติชัย ซุง",
+          "email": "Kitichai_c@toagroup.com",
+          "position": "M2"
+        },
+        {
+          "employeeId": "11260712",
+          "firstName": "ธนิกานต์",
+          "lastName": "ลือชาอุดมเกียรติ",
+          "name": "ธนิกานต์ ลือชาอุดมเกียรติ",
+          "email": "Thanikarn_l@toagroup.com",
+          "position": "S1"
+        },
+        {
+          "employeeId": "11240756",
+          "firstName": "ศศิมา",
+          "lastName": "ใจเย็น",
+          "name": "ศศิมา ใจเย็น",
+          "email": "Sasima_j@toagroup.com",
+          "position": "S2"
+        },
+        {
+          "employeeId": "11240182",
+          "firstName": "สรธร",
+          "lastName": "แปรงนารถ",
+          "name": "สรธร แปรงนารถ",
+          "email": "sorathon_p@toagroup.com",
+          "position": "S3"
+        },
+        {
+          "employeeId": "11260388",
+          "firstName": "สรรชุดา",
+          "lastName": "พลายบัว",
+          "name": "สรรชุดา พลายบัว",
+          "email": "Sanchuda_p@toagroup.com",
+          "position": "S2"
+        }
+      ]
     }
   ],
   "approvers": {
@@ -98,18 +144,10 @@
     },
     "byTeam": {
       "in-house-production": {
-        "employeeId": "11240752",
-        "firstName": "บรรณพรต",
-        "lastName": "บาลใจ",
-        "name": "บรรณพรต บาลใจ",
-        "position": "S3"
+        "employeeId": "11240752"
       },
-      "directory:Event Activation / Mkt": {
-        "employeeId": "11240642",
-        "firstName": "กิติชัย",
-        "lastName": "ซุง",
-        "name": "กิติชัย ซุง",
-        "position": "M2"
+      "event-activation-marketing": {
+        "employeeId": "11240642"
       }
     }
   }

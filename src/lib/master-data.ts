@@ -41,7 +41,8 @@ export function findApproverForRequester(requester: TeamMember | null) {
     ? masterData.teams.find((team) => team.name === requester.department)?.key ??
       `directory:${requester.department}`
     : undefined;
-  const teamApprover = teamKey ? masterData.approvers.byTeam?.[teamKey] : undefined;
+  const approverId = teamKey ? masterData.approvers.byTeam?.[teamKey]?.employeeId : undefined;
+  const teamApprover = approverId ? findRequesterByKey(approverId) : null;
 
   if (teamApprover && teamApprover.employeeId !== requester?.employeeId) {
     return teamApprover;

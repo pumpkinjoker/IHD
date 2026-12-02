@@ -43,11 +43,35 @@ export const masterDataSchema = z
       .object({
         authorizedBy: approverSchema,
         reviewedBy: approverSchema,
-        byTeam: z.record(z.string(), approverSchema).optional()
+        byTeam: z.record(z.string(), z.object({ employeeId: z.string().min(1) }).strict()).optional()
       })
       .strict()
   })
-  .strict();
+  .strict()
+  .superRefine((data, ctx) => {
+    const teamKeys = new Set<string>();
+    const teamNames = new Set<string>();
+    const employeeIds = new Set<string>();
+    for (const team of data.teams) {
+      if (teamKeys.has(team.key) || teamNames.has(team.name)) {
+        ctx.addIssue({ code: "custom", message: "Duplicate team key or name" });
+      }
+      teamKeys.add(team.key);
+      teamNames.add(team.name);
+      for (const member of team.members) {
+        if (employeeIds.has(member.employeeId)) {
+          ctx.addIssue({ code: "custom", message: "Duplicate employee ID" });
+        }
+        employeeIds.add(member.employeeId);
+      }
+    }
+    for (const [key, approver] of Object.entries(data.approvers.byTeam ?? {})) {
+      const team = data.teams.find((team) => team.key === key);
+      if (!team?.members.some((member) => member.employeeId === approver.employeeId)) {
+        ctx.addIssue({ code: "custom", message: "Team approver must reference a member of that team" });
+      }
+    }
+  });
 
 export type Approver = z.infer<typeof approverSchema>;
 export type MasterData = z.infer<typeof masterDataSchema>;

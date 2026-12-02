@@ -64,6 +64,18 @@ The intended deployment target is Vercel. Build locally before deploying:
 pnpm build
 ```
 
+## Master data maintenance
+
+`src/data/master-data.json` is the authoritative employee directory and approval configuration for all three teams. Edit employee names, email addresses, teams and positions there. Team approvers reference employee IDs in `approvers.byTeam`, so their names and positions come from the same employee records. An approver's own request uses `approvers.authorizedBy` (Noppakhun).
+
+After a successful production build, `pnpm build` validates and synchronizes the complete directory to Supabase in one transaction, then reads it back to verify every active employee. The web form, LINE and monthly reports continue reading that shared database. Ordinary local builds and Vercel previews never synchronize production data. Invalid data or a failed sync stops deployment.
+
+Apply the `sync_master_data_directory` database migration once before the first deployment. Production builds require the existing server-only `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` variables. A deliberate manual sync is available through `pnpm sync:master-data` with those variables set in the calling environment; credentials are never logged.
+
+Add all new staff to the JSON. Removing a member marks their database record inactive; historical expense records remain. Do not maintain production employee details separately in Supabase, as the next production build will restore the JSON values. Keep historical report snapshots unchanged.
+
+The document font is `Tahoma, Arial, "Helvetica Neue", sans-serif`, including print output. No web font is embedded, so the browser selects an installed fallback when Tahoma is unavailable.
+
 ## LINE intake preparation
 
 A development-only chat simulator is available at `/line/simulator` when running

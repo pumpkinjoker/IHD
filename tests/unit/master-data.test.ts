@@ -8,8 +8,8 @@ import {
 
 describe("master data", () => {
   it("loads validated team and approver data", () => {
-    expect(masterData.teams).toHaveLength(2);
-    expect(masterData.teams.map((team) => team.members.length)).toEqual([6, 3]);
+    expect(masterData.teams).toHaveLength(3);
+    expect(masterData.teams.map((team) => team.members.length)).toEqual([6, 3, 5]);
     expect(masterData.approvers.authorizedBy.position).toBe(
       "Head of marketing"
     );

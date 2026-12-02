@@ -34,7 +34,7 @@
           "name": "บรรณพรต บาลใจ",
           "employeeId": "11240752",
           "email": "bunaprot_b@toagroup.com",
-          "position": "S2"
+          "position": "S3"
         },
         {
           "firstName": "พัชรีพร",
@@ -95,6 +95,15 @@
     "reviewedBy": {
       "name": "",
       "position": ""
+    },
+    "byTeam": {
+      "in-house-production": {
+        "employeeId": "11240752",
+        "firstName": "บรรณพรต",
+        "lastName": "บาลใจ",
+        "name": "บรรณพรต บาลใจ",
+        "position": "S3"
+      }
     }
   }
 }

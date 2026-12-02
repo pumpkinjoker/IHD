@@ -35,3 +35,18 @@ export function findRequesterByKey(requesterKey: string, teams: Team[] = masterD
     ) ?? null
   );
 }
+
+export function findApproverForRequester(requester: TeamMember | null) {
+  const team = requester
+    ? findTeamByRequesterKey(requester.employeeId) ??
+      masterData.teams.find((team) => team.name === requester.department)
+    : null;
+
+  const teamApprover = team ? masterData.approvers.byTeam?.[team.key] : undefined;
+
+  if (teamApprover && teamApprover.employeeId !== requester?.employeeId) {
+    return teamApprover;
+  }
+
+  return masterData.approvers.authorizedBy;
+}

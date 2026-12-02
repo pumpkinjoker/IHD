@@ -28,6 +28,7 @@ export const teamSchema = z
 
 export const approverSchema = z
   .object({
+    employeeId: z.string().min(1).optional(),
     firstName: z.string().optional(),
     lastName: z.string().optional(),
     name: z.string(),
@@ -41,7 +42,8 @@ export const masterDataSchema = z
     approvers: z
       .object({
         authorizedBy: approverSchema,
-        reviewedBy: approverSchema
+        reviewedBy: approverSchema,
+        byTeam: z.record(z.string(), approverSchema).optional()
       })
       .strict()
   })

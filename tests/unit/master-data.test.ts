@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  findApproverForRequester,
   findRequesterByKey,
   findTeamByRequesterKey,
   masterData
@@ -64,4 +65,35 @@ describe("master data", () => {
       "corporate-marketing"
     );
   });
+
+  it("uses the In House approver only for In House requesters", () => {
+    for (const member of masterData.teams[0].members.filter((member) => member.employeeId !== "11240752")) {
+      expect(findApproverForRequester(member)).toMatchObject({
+        name: "บรรณพรต บาลใจ",
+        position: "S3"
+      });
+    }
+    for (const member of masterData.teams[1].members) {
+      expect(findApproverForRequester(member)).toEqual(masterData.approvers.authorizedBy);
+    }
+    expect(findApproverForRequester(null)).toEqual(masterData.approvers.authorizedBy);
+  });
+
+  it("resolves the approver from the department of an archived requester", () => {
+    const requester = { ...masterData.teams[0].members[0], employeeId: "archived" };
+    expect(findApproverForRequester(requester).name).toBe("บรรณพรต บาลใจ");
+  });
+
+  it("updates Bunaprot to S3 and routes his own requests to Noppakhun", () => {
+    const requester = findRequesterByKey("11240752");
+    expect(requester).toMatchObject({ name: "บรรณพรต บาลใจ", position: "S3" });
+    expect(findApproverForRequester(requester)).toMatchObject({
+      name: "นพคุณ ปัญญาเสริมสุข",
+      position: "Head of marketing"
+    });
+    // Employee identity still prevents self-approval with an older report snapshot.
+    expect(findApproverForRequester({ ...requester!, position: "S2" }))
+      .toEqual(masterData.approvers.authorizedBy);
+  });
+
 });

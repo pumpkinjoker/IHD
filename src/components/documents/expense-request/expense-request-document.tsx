@@ -1,5 +1,5 @@
 import { calculateGrandTotal } from "@/lib/calculations/expense";
-import { findRequesterByKey, masterData } from "@/lib/master-data";
+import { findApproverForRequester, findRequesterByKey } from "@/lib/master-data";
 import { formatMoney } from "@/lib/money/format-money";
 import { toThaiBahtText } from "@/lib/money/thai-baht-text";
 import type { ExpenseRequestForm } from "@/types/expense-request";
@@ -36,7 +36,7 @@ export function ExpenseRequestDocument({ draft, requesterOverride }: ExpenseRequ
       <EntertainmentSection />
       <OfficialNotes />
       <SignatureSection
-        authorizedBy={masterData.approvers.authorizedBy}
+        authorizedBy={findApproverForRequester(requester)}
         requester={requester}
       />
     </DocumentPage>

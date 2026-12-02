@@ -1,7 +1,7 @@
 import { DocumentPage } from "./document-page";
 import { isStandaloneEvidence } from "@/lib/expense-request/evidence-pagination";
 import { paginateEvidenceItems } from "@/lib/expense-request/evidence-pagination";
-import { findRequesterByKey, masterData } from "@/lib/master-data";
+import { findApproverForRequester, findRequesterByKey } from "@/lib/master-data";
 import type { ExpenseRequestForm } from "@/types/expense-request";
 import type { TeamMember } from "@/types/master-data";
 import { ExpenseRequestDocument } from "./expense-request-document";
@@ -38,7 +38,7 @@ export function DocumentPackagePreview({ draft, requesterOverride }: DocumentPac
             Page {index + 2} · Supporting Evidence
           </p>
           <SupportingEvidencePage
-            approver={masterData.approvers.authorizedBy}
+            approver={findApproverForRequester(requester)}
             isFirstEvidencePage={index === 0}
             items={items}
             pageItemStartIndex={evidencePageItemStartIndexes[index]}

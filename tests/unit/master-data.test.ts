@@ -96,13 +96,31 @@ describe("master data", () => {
       .toEqual(masterData.approvers.authorizedBy);
   });
 
-  it("keeps Noppakhun as the approver for Event directory requesters", () => {
+  it("uses Kitichai M2 as the approver for Event directory requesters", () => {
     const requester = {
       ...masterData.teams[0].members[0],
       employeeId: "event-directory-employee",
       department: "Event Activation / Mkt"
     };
+    expect(findApproverForRequester(requester)).toMatchObject({
+      employeeId: "11240642", name: "กิติชัย ซุง", position: "M2"
+    });
+  });
+
+  it("routes Kitichai's own requests to Noppakhun using his employee ID", () => {
+    const requester = {
+      ...masterData.teams[0].members[0],
+      employeeId: "11240642", name: "กิติชัย ซุง",
+      department: "Event Activation / Mkt", position: "M2"
+    };
     expect(findApproverForRequester(requester)).toEqual(masterData.approvers.authorizedBy);
+  });
+
+  it("uses the current directory department when an employee moves teams", () => {
+    const requester = { ...masterData.teams[0].members[0], department: "Event Activation / Mkt" };
+    expect(findApproverForRequester(requester).name).toBe("กิติชัย ซุง");
+    expect(findApproverForRequester({ ...requester, department: "Other Team" }))
+      .toEqual(masterData.approvers.authorizedBy);
   });
 
 });

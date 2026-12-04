@@ -143,10 +143,6 @@
       "position": ""
     },
     "byTeam": {
-      "in-house-production": {
-        "employeeId": "11240752",
-        "includeDepartmentInPosition": true
-      },
       "event-activation-marketing": {
         "employeeId": "11240642",
         "includeDepartmentInPosition": true

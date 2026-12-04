@@ -66,11 +66,11 @@ describe("master data", () => {
     );
   });
 
-  it("uses the In House approver only for In House requesters", () => {
-    for (const member of masterData.teams[0].members.filter((member) => member.employeeId !== "11240752")) {
+  it("routes all In House and Corporate Marketing requesters to Noppakhun", () => {
+    for (const member of masterData.teams[0].members) {
       expect(findApproverForRequester(member)).toMatchObject({
-        name: "บรรณพรต บาลใจ",
-        position: "S3, In House Production"
+        name: "นพคุณ ปัญญาเสริมสุข",
+        position: "Head of marketing"
       });
     }
     for (const member of masterData.teams[1].members) {
@@ -81,7 +81,7 @@ describe("master data", () => {
 
   it("resolves the approver from the department of an archived requester", () => {
     const requester = { ...masterData.teams[0].members[0], employeeId: "archived" };
-    expect(findApproverForRequester(requester).name).toBe("บรรณพรต บาลใจ");
+    expect(findApproverForRequester(requester)).toEqual(masterData.approvers.authorizedBy);
   });
 
   it("updates Bunaprot to S3 and routes his own requests to Noppakhun", () => {

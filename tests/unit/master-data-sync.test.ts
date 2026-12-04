@@ -62,7 +62,7 @@ it("rejects invalid source data before touching the database and detects failed 
   await expect(syncMasterData(rawMasterData, env, async () => new Response(null, { status: 500 }))).rejects.toThrow("sync failed");
   await expect(syncMasterData(rawMasterData, env, async () => Response.json([]))).rejects.toThrow("does not match");
   const orphan = structuredClone(rawMasterData);
-  orphan.approvers.byTeam["in-house-production"].employeeId = "missing";
+  orphan.approvers.byTeam["event-activation-marketing"].employeeId = "missing";
   expect(masterDataSchema.safeParse(orphan).success).toBe(false);
 });
 

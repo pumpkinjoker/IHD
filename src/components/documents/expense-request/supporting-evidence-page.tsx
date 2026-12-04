@@ -6,7 +6,7 @@ import type { Approver, TeamMember } from "@/types/master-data";
 import { DocumentPage } from "./document-page";
 
 type SupportingEvidencePageProps = {
-  approver: Approver;
+  approvers: Approver[];
   isFirstEvidencePage: boolean;
   items: ExpenseWorkItem[];
   pageItemStartIndex: number;
@@ -45,10 +45,10 @@ function CompanyEvidenceHeader() {
 }
 
 function SignerSection({
-  approver,
+  approvers,
   requester
 }: {
-  approver: Approver;
+  approvers: Approver[];
   requester: TeamMember | null;
 }) {
   return (
@@ -56,7 +56,7 @@ function SignerSection({
       <div className="supporting-evidence-title-row">
         บันทึกเบี้ยเลี้ยง - การปฏิบัติงานนอกบริษัท
       </div>
-      <section className="supporting-evidence-signer-grid">
+      <section className={`supporting-evidence-signer-grid${approvers.length > 1 ? " supporting-evidence-signer-grid-paired" : ""}`}>
         <div className="supporting-evidence-signer-cell">
           <p>ผู้ปฏิบัติงาน: {requester?.name ?? ""}</p>
           <p>ตำแหน่ง: {requester?.position ?? ""}</p>
@@ -65,16 +65,18 @@ function SignerSection({
             (ลงนาม)<span className="supporting-evidence-dotted-line" />
           </p>
         </div>
-        <div className="supporting-evidence-signer-cell">
-          <p>ผู้อนุมัติ: {approver.name}</p>
-          <p>ตำแหน่ง: {approver.position}</p>
-          <p className="supporting-evidence-signer-spacer" aria-hidden="true">
-            &nbsp;
-          </p>
-          <p className="supporting-evidence-signature-row">
-            (ลงนาม)<span className="supporting-evidence-dotted-line" />
-          </p>
-        </div>
+        {approvers.map((approver) => (
+          <div className="supporting-evidence-signer-cell" key={approver.employeeId ?? approver.name}>
+            <p>ผู้อนุมัติ: {approver.name}</p>
+            <p>ตำแหน่ง: {approver.position}</p>
+            <p className="supporting-evidence-signer-spacer" aria-hidden="true">
+              &nbsp;
+            </p>
+            <p className="supporting-evidence-signature-row">
+              (ลงนาม)<span className="supporting-evidence-dotted-line" />
+            </p>
+          </div>
+        ))}
       </section>
     </>
   );
@@ -118,7 +120,7 @@ function EvidenceBlock({
 }
 
 export function SupportingEvidencePage({
-  approver,
+  approvers,
   isFirstEvidencePage,
   items,
   pageItemStartIndex,
@@ -129,7 +131,7 @@ export function SupportingEvidencePage({
       <CompanyEvidenceHeader />
       <div className="supporting-evidence-form">
         {isFirstEvidencePage ? (
-          <SignerSection approver={approver} requester={requester} />
+          <SignerSection approvers={approvers} requester={requester} />
         ) : null}
         {items.map((item, index) => (
           <EvidenceBlock

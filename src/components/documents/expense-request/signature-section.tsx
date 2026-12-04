@@ -2,7 +2,7 @@ import type { Approver, TeamMember } from "@/types/master-data";
 
 type SignatureSectionProps = {
   requester: TeamMember | null;
-  authorizedBy: Approver;
+  approvers: Approver[];
 };
 
 function SignatureBlock({
@@ -55,26 +55,24 @@ function ReviewerSignatureBlock() {
 
 export function SignatureSection({
   requester,
-  authorizedBy
+  approvers
 }: SignatureSectionProps) {
   const requesterPosition = requester
     ? `${requester.position} , ${requester.department}`
     : "";
 
   return (
-    <section className="expense-signature-section">
+    <section className={`expense-signature-section${approvers.length > 1 ? " expense-signature-section-paired" : ""}`}>
       <SignatureBlock
         label="ผู้ขอเบิก"
         name={requester?.name ?? ""}
         position={requesterPosition}
         sublabel="Requested by"
       />
-      <SignatureBlock
-        label="ผู้อนุมัติ"
-        name={authorizedBy.name}
-        position={authorizedBy.position}
-        sublabel="Authorized by"
-      />
+      {approvers.map((approver) => (
+        <SignatureBlock key={approver.employeeId ?? approver.name} label="ผู้อนุมัติ"
+          name={approver.name} position={approver.position} sublabel="Authorized by" />
+      ))}
       <ReviewerSignatureBlock />
     </section>
   );

@@ -586,3 +586,32 @@
   object-fit: contain;
   object-position: top center;
 }
+
+.expense-signature-section-paired {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5mm;
+}
+
+.supporting-evidence-signer-grid-paired {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.supporting-evidence-signer-grid-paired::after {
+  content: none;
+}
+
+.supporting-evidence-signer-grid-paired .supporting-evidence-signer-cell {
+  min-width: 0;
+  padding: 2.5mm 3mm;
+  font-size: 12px;
+}
+
+.supporting-evidence-signer-grid-paired .supporting-evidence-signer-cell + .supporting-evidence-signer-cell {
+  border-left: var(--evidence-border);
+}
+
+.supporting-evidence-signer-grid-paired .supporting-evidence-dotted-line {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}

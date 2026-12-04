@@ -8,11 +8,7 @@ import type { ExpenseRequestForm } from "@/types/expense-request";
 beforeAll(() => vi.stubGlobal("React", React));
 afterAll(() => vi.unstubAllGlobals());
 
-it.each([
-  [3000, "บรรณพรต บาลใจ"],
-  [3000.01, "นพคุณ ปัญญาเสริมสุข"],
-  [3001, "นพคุณ ปัญญาเสริมสุข"]
-])("prints the same approver on the expense and evidence pages for a %s baht document", (total, name) => {
+it.each([1500, 3000, 3000.01, 3001, 10000])("prints both approvers on expense and evidence pages for a %s baht document", (total) => {
   const draft: ExpenseRequestForm = {
     teamKey: "in-house-production", requesterKey: "11240248", documentDate: "2026-12-04",
     workItems: [1500, total - 1500].map((amount, index) => ({
@@ -21,6 +17,8 @@ it.each([
     }))
   };
   const html = renderToStaticMarkup(React.createElement(DocumentPackagePreview, { draft }));
-  expect(html.match(new RegExp(name, "g"))).toHaveLength(2);
-  expect(html).not.toContain(name === "บรรณพรต บาลใจ" ? "นพคุณ ปัญญาเสริมสุข" : "บรรณพรต บาลใจ");
+  for (const name of ["นพคุณ ปัญญาเสริมสุข", "บรรณพรต บาลใจ"]) {
+    expect(html.match(new RegExp(name, "g"))).toHaveLength(2);
+  }
+  expect(html.match(/ผู้อนุมัติ/g)).toHaveLength(4);
 });

@@ -150,7 +150,7 @@
       "in-house-production": {
         "employeeId": "11240752",
         "includeDepartmentInPosition": true,
-        "maxAmount": 3000
+        "includeAuthorizedBy": true
       }
     }
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   findApproverForRequester,
+  findApproversForRequester,
   findRequesterByKey,
   findTeamByRequesterKey,
   masterData
@@ -96,30 +97,25 @@ describe("master data", () => {
       .toEqual(masterData.approvers.authorizedBy);
   });
 
-  it.each([0, 1500, 2999.99, 3000])("uses Bunaprot for In House totals of %s baht", (amount) => {
-    for (const requester of masterData.teams[0].members.filter(member => member.employeeId !== "11240752")) {
-      expect(findApproverForRequester(requester, amount)).toMatchObject({
-        employeeId: "11240752", name: "บรรณพรต บาลใจ", position: "S3, In House Production"
-      });
+  it("uses paired approval for In House requesters, including archived staff", () => {
+    const requesters = masterData.teams[0].members.filter(member => member.employeeId !== "11240752");
+    requesters.push({ ...requesters[0], employeeId: "archived" });
+    for (const requester of requesters) {
+      expect(findApproversForRequester(requester)).toMatchObject([
+        { name: "นพคุณ ปัญญาเสริมสุข", position: "Head of marketing" },
+        { employeeId: "11240752", name: "บรรณพรต บาลใจ", position: "S3, In House Production" }
+      ]);
     }
+    expect(findApproversForRequester(findRequesterByKey("11240752")))
+      .toEqual([masterData.approvers.authorizedBy]);
   });
 
-  it.each([3000.01, 3001, 10000, NaN, Infinity, -1])("uses Noppakhun for In House totals above the limit or invalid totals: %s", (amount) => {
-    expect(findApproverForRequester(masterData.teams[0].members[0], amount))
-      .toEqual(masterData.approvers.authorizedBy);
-  });
-
-  it("uses current In House rules for archived requesters and avoids self-approval below the limit", () => {
-    const archived = { ...masterData.teams[0].members[0], employeeId: "archived" };
-    expect(findApproverForRequester(archived, 3000).name).toBe("บรรณพรต บาลใจ");
-    expect(findApproverForRequester(findRequesterByKey("11240752"), 3000))
-      .toEqual(masterData.approvers.authorizedBy);
-  });
-
-  it.each([3000, 3001])("preserves other teams' approvers at %s baht", (amount) => {
-    expect(findApproverForRequester(masterData.teams[1].members[0], amount))
-      .toEqual(masterData.approvers.authorizedBy);
-    expect(findApproverForRequester(masterData.teams[2].members[1], amount).name).toBe("กิติชัย ซุง");
+  it("preserves single approval for other teams and unknown requesters", () => {
+    expect(findApproversForRequester(masterData.teams[1].members[0]))
+      .toEqual([masterData.approvers.authorizedBy]);
+    expect(findApproversForRequester(masterData.teams[2].members[1]))
+      .toMatchObject([{ name: "กิติชัย ซุง" }]);
+    expect(findApproversForRequester(null)).toEqual([masterData.approvers.authorizedBy]);
   });
 
   it("uses Kitichai M2 as the approver for Event directory requesters", () => {

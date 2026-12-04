@@ -36,24 +36,25 @@ export function findRequesterByKey(requesterKey: string, teams: Team[] = masterD
   );
 }
 
-export function findApproverForRequester(requester: TeamMember | null, grandTotal?: number) {
+export function findApproversForRequester(requester: TeamMember | null) {
   const teamKey = requester
     ? masterData.teams.find((team) => team.name === requester.department)?.key ??
       `directory:${requester.department}`
     : undefined;
   const approvalConfig = teamKey ? masterData.approvers.byTeam?.[teamKey] : undefined;
-  if (approvalConfig?.maxAmount !== undefined &&
-      (grandTotal === undefined || !Number.isFinite(grandTotal) || grandTotal < 0 || grandTotal > approvalConfig.maxAmount)) {
-    return masterData.approvers.authorizedBy;
-  }
   const approverId = approvalConfig?.employeeId;
   const teamApprover = approverId ? findRequesterByKey(approverId) : null;
 
   if (teamApprover && teamApprover.employeeId !== requester?.employeeId) {
-    return approvalConfig?.includeDepartmentInPosition
+    const approver = approvalConfig?.includeDepartmentInPosition
       ? { ...teamApprover, position: `${teamApprover.position}, ${teamApprover.department}` }
       : teamApprover;
+    return approvalConfig?.includeAuthorizedBy ? [masterData.approvers.authorizedBy, approver] : [approver];
   }
 
-  return masterData.approvers.authorizedBy;
+  return [masterData.approvers.authorizedBy];
+}
+
+export function findApproverForRequester(requester: TeamMember | null) {
+  return findApproversForRequester(requester)[0];
 }

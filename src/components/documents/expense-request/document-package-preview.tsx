@@ -1,8 +1,7 @@
-import { calculateGrandTotal } from "@/lib/calculations/expense";
 import { DocumentPage } from "./document-page";
 import { isStandaloneEvidence } from "@/lib/expense-request/evidence-pagination";
 import { paginateEvidenceItems } from "@/lib/expense-request/evidence-pagination";
-import { findApproverForRequester, findRequesterByKey } from "@/lib/master-data";
+import { findApproversForRequester, findRequesterByKey } from "@/lib/master-data";
 import type { ExpenseRequestForm } from "@/types/expense-request";
 import type { TeamMember } from "@/types/master-data";
 import { ExpenseRequestDocument } from "./expense-request-document";
@@ -15,7 +14,6 @@ type DocumentPackagePreviewProps = {
 
 export function DocumentPackagePreview({ draft, requesterOverride }: DocumentPackagePreviewProps) {
   const requester = requesterOverride ?? findRequesterByKey(draft.requesterKey);
-  const grandTotal = calculateGrandTotal(draft.workItems);
   const evidencePages = paginateEvidenceItems(draft.workItems.filter(item => !item.accommodationOnly && !isStandaloneEvidence(item)));
   const receipts = draft.workItems.filter(item => isStandaloneEvidence(item) && item.evidenceImage);
   const evidencePageItemStartIndexes = evidencePages.map((_, index) =>
@@ -40,7 +38,7 @@ export function DocumentPackagePreview({ draft, requesterOverride }: DocumentPac
             Page {index + 2} · Supporting Evidence
           </p>
           <SupportingEvidencePage
-            approver={findApproverForRequester(requester, grandTotal)}
+            approvers={findApproversForRequester(requester)}
             isFirstEvidencePage={index === 0}
             items={items}
             pageItemStartIndex={evidencePageItemStartIndexes[index]}

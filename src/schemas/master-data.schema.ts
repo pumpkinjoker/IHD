@@ -43,7 +43,7 @@ export const masterDataSchema = z
       .object({
         authorizedBy: approverSchema,
         reviewedBy: approverSchema,
-        byTeam: z.record(z.string(), z.object({ employeeId: z.string().min(1), includeDepartmentInPosition: z.boolean().optional() }).strict()).optional()
+        byTeam: z.record(z.string(), z.object({ employeeId: z.string().min(1), includeDepartmentInPosition: z.boolean().optional(), maxAmount: z.number().finite().nonnegative().optional() }).strict()).optional()
       })
       .strict()
   })

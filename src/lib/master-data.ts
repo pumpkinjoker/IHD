@@ -36,12 +36,16 @@ export function findRequesterByKey(requesterKey: string, teams: Team[] = masterD
   );
 }
 
-export function findApproverForRequester(requester: TeamMember | null) {
+export function findApproverForRequester(requester: TeamMember | null, grandTotal?: number) {
   const teamKey = requester
     ? masterData.teams.find((team) => team.name === requester.department)?.key ??
       `directory:${requester.department}`
     : undefined;
   const approvalConfig = teamKey ? masterData.approvers.byTeam?.[teamKey] : undefined;
+  if (approvalConfig?.maxAmount !== undefined &&
+      (grandTotal === undefined || !Number.isFinite(grandTotal) || grandTotal < 0 || grandTotal > approvalConfig.maxAmount)) {
+    return masterData.approvers.authorizedBy;
+  }
   const approverId = approvalConfig?.employeeId;
   const teamApprover = approverId ? findRequesterByKey(approverId) : null;
 

@@ -36,7 +36,7 @@ export function ExpenseRequestDocument({ draft, requesterOverride }: ExpenseRequ
       <EntertainmentSection />
       <OfficialNotes />
       <SignatureSection
-        authorizedBy={findApproverForRequester(requester)}
+        authorizedBy={findApproverForRequester(requester, grandTotal)}
         requester={requester}
       />
     </DocumentPage>

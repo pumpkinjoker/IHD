@@ -66,7 +66,7 @@ describe("master data", () => {
     );
   });
 
-  it("routes all In House and Corporate Marketing requesters to Noppakhun", () => {
+  it("defaults to Noppakhun when no document total is provided", () => {
     for (const member of masterData.teams[0].members) {
       expect(findApproverForRequester(member)).toMatchObject({
         name: "นพคุณ ปัญญาเสริมสุข",
@@ -94,6 +94,32 @@ describe("master data", () => {
     // Employee identity still prevents self-approval with an older report snapshot.
     expect(findApproverForRequester({ ...requester!, position: "S2" }))
       .toEqual(masterData.approvers.authorizedBy);
+  });
+
+  it.each([0, 1500, 2999.99, 3000])("uses Bunaprot for In House totals of %s baht", (amount) => {
+    for (const requester of masterData.teams[0].members.filter(member => member.employeeId !== "11240752")) {
+      expect(findApproverForRequester(requester, amount)).toMatchObject({
+        employeeId: "11240752", name: "บรรณพรต บาลใจ", position: "S3, In House Production"
+      });
+    }
+  });
+
+  it.each([3000.01, 3001, 10000, NaN, Infinity, -1])("uses Noppakhun for In House totals above the limit or invalid totals: %s", (amount) => {
+    expect(findApproverForRequester(masterData.teams[0].members[0], amount))
+      .toEqual(masterData.approvers.authorizedBy);
+  });
+
+  it("uses current In House rules for archived requesters and avoids self-approval below the limit", () => {
+    const archived = { ...masterData.teams[0].members[0], employeeId: "archived" };
+    expect(findApproverForRequester(archived, 3000).name).toBe("บรรณพรต บาลใจ");
+    expect(findApproverForRequester(findRequesterByKey("11240752"), 3000))
+      .toEqual(masterData.approvers.authorizedBy);
+  });
+
+  it.each([3000, 3001])("preserves other teams' approvers at %s baht", (amount) => {
+    expect(findApproverForRequester(masterData.teams[1].members[0], amount))
+      .toEqual(masterData.approvers.authorizedBy);
+    expect(findApproverForRequester(masterData.teams[2].members[1], amount).name).toBe("กิติชัย ซุง");
   });
 
   it("uses Kitichai M2 as the approver for Event directory requesters", () => {

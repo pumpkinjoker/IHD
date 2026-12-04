@@ -66,7 +66,7 @@ pnpm build
 
 ## Master data maintenance
 
-`src/data/master-data.json` is the authoritative employee directory and approval configuration for all three teams. Edit employee names, email addresses, teams and positions there. Team approvers reference employee IDs in `approvers.byTeam`, so their names and positions come from the same employee records. An approver's own request uses `approvers.authorizedBy` (Noppakhun).
+`src/data/master-data.json` is the authoritative employee directory and approval configuration for all three teams. Edit employee names, email addresses, teams and positions there. Team approvers reference employee IDs in `approvers.byTeam`, so their names and positions come from the same employee records. In House documents totaling at most 3,000 baht use Bunaprot; higher totals use Noppakhun. The limit is configured with `maxAmount` in `approvers.byTeam` and applies to the full document total on both expense and evidence pages. An approver's own request uses `approvers.authorizedBy` (Noppakhun).
 
 After a successful production build, `pnpm build` validates and synchronizes the complete directory to Supabase in one transaction, then reads it back to verify every active employee. The web form, LINE and monthly reports continue reading that shared database. Ordinary local builds and Vercel previews never synchronize production data. Invalid data or a failed sync stops deployment.
 

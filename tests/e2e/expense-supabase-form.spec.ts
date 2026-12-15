@@ -7,10 +7,15 @@ test("adds, edits and deletes loaded records", async ({ page }) => {
   const member = masterData.teams[0].members[0];
   let rows = [{ ...createDefaultExpenseWorkItem(), id: "original", workDate: "2026-10-26", subject: "original", evidenceExpired: true }];
   let creates = 0, deletes = 0;
+  let rejectDelete = true;
   await page.route("**/api/expense-records**", async route => {
     if (route.request().method() === "GET") return route.fulfill({ json: { employeeId: member.employeeId, month: "2026-10", items: rows } });
     const body = route.request().postDataJSON();
     if (route.request().method() === "DELETE") {
+      if (rejectDelete) {
+        rejectDelete = false;
+        return route.fulfill({ status: 409, json: { error: "ลบไม่สำเร็จ กรุณาโหลดข้อมูลใหม่" } });
+      }
       rows = rows.filter(row => row.id !== body.id); deletes++;
       return route.fulfill({ json: { deleted: true } });
     }
@@ -43,7 +48,13 @@ test("adds, edits and deletes loaded records", async ({ page }) => {
   expect(rows[0].subject).toBe("edited");
   await page.getByRole("button", { name: "ลบรายการที่ 1", exact: true }).click();
   expect(deletes).toBe(0);
-  await page.getByRole("button", { name: "ยืนยันลบรายการ", exact: true }).click();
+  const firstItem = page.getByRole("heading", { name: "รายการที่ 1", exact: true }).locator("xpath=ancestor::section[1]");
+  const confirmDelete = firstItem.getByRole("button", { name: "ยืนยันลบรายการ", exact: true });
+  await confirmDelete.click();
+  await expect(firstItem.getByRole("alert")).toHaveText("ลบไม่สำเร็จ กรุณาโหลดข้อมูลใหม่");
+  await expect(firstItem.getByLabel("หัวข้องาน", { exact: true })).toHaveValue("edited");
+  await confirmDelete.click();
+  await expect(page.getByLabel("หัวข้องาน", { exact: true })).toHaveCount(1);
   await expect(page.getByLabel("หัวข้องาน", { exact: true })).toHaveValue("new");
   expect(deletes).toBe(1);
   await page.reload();

@@ -6,7 +6,8 @@ import {
   useRef,
   useState,
   type ClipboardEvent,
-  type DragEvent
+  type DragEvent,
+  type ReactNode
 } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -60,7 +61,7 @@ function getErrorMessage(error: unknown) {
 type WorkItemEditorProps = {
   index: number;
   item: ExpenseWorkItem;
-  canRemove: boolean;
+  removeConfirmation?: ReactNode;
   fieldId: string;
   form: UseFormReturn<ExpenseRequestForm>;
   onRemove: () => void;
@@ -71,7 +72,7 @@ type WorkItemEditorProps = {
 function WorkItemEditor({
   index,
   item,
-  canRemove,
+  removeConfirmation,
   fieldId,
   form,
   onRemove,
@@ -172,7 +173,6 @@ function WorkItemEditor({
         <h3 className="text-lg font-semibold">รายการที่ {index + 1}</h3>
         <Button
           aria-label={`ลบรายการที่ ${index + 1}`}
-          disabled={!canRemove}
           onClick={onRemove}
           variant="outline"
         >
@@ -180,6 +180,8 @@ function WorkItemEditor({
           ลบรายการ
         </Button>
       </div>
+
+      {removeConfirmation}
 
       <div className="mt-5 grid gap-5">
         <div>
@@ -450,7 +452,8 @@ export function ExpenseRequestEntryForm({ teams = masterData.teams }: { teams?: 
   const monthLabel = new Intl.DateTimeFormat("th-TH", { month: "long", year: "numeric", timeZone: "Asia/Bangkok" }).format(new Date(`${month}-01T00:00:00+07:00`));
   const [cloudBusy, setCloudBusy] = useState(false);
   const [cloudMessage, setCloudMessage] = useState("");
-  const [pendingRemove, setPendingRemove] = useState<number | null>(null);
+  const [pendingRemove, setPendingRemove] = useState<string | null>(null);
+  const [removeError, setRemoveError] = useState("");
   const form = useForm<ExpenseRequestForm>({
     resolver: zodResolver(expenseRequestFormSchema),
     defaultValues: createDefaultExpenseRequestForm(),
@@ -465,7 +468,7 @@ export function ExpenseRequestEntryForm({ teams = masterData.teams }: { teams?: 
     reset,
     setValue,
   } = form;
-  const { append, fields, remove } = useFieldArray({
+  const { append, fields, remove, replace } = useFieldArray({
     control,
     name: "workItems"
   });
@@ -649,17 +652,20 @@ export function ExpenseRequestEntryForm({ teams = masterData.teams }: { teams?: 
 
   async function removeWorkItem(index: number) {
     const item = getValues().workItems[index];
-    setPendingRemove(null);
+    if (!item) return;
     if (cloudScope && !item.isNew) {
       setCloudBusy(true);
+      setCloudMessage("");
+      setRemoveError("");
       try {
         const response = await fetch("/api/expense-records", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...cloudScope, id: item.id }) });
         await recordsResponse(response);
         setCloudMessage("ลบรายการแล้ว");
-      } catch (error) { setCloudMessage(error instanceof Error ? error.message : "ลบไม่สำเร็จ"); return; }
+      } catch (error) { setRemoveError(error instanceof Error ? error.message : "ลบไม่สำเร็จ"); return; }
       finally { setCloudBusy(false); }
     }
-    if (getValues().workItems.length === 1) setValue("workItems", [{ ...createDefaultExpenseWorkItem(), isNew: Boolean(cloudScope) }]);
+    setPendingRemove(null);
+    if (getValues().workItems.length === 1) replace([{ ...createDefaultExpenseWorkItem(), isNew: Boolean(cloudScope) }]);
     else remove(index);
     writeExpenseRequestDraft(getValues());
   }
@@ -845,15 +851,19 @@ export function ExpenseRequestEntryForm({ teams = masterData.teams }: { teams?: 
           </div>
         </div>
 
-        {pendingRemove !== null && <div role="alert" className="space-y-3 rounded-md border border-border p-4">
-          <p>ต้องการลบรายการที่ {pendingRemove + 1} ออกจากข้อมูลที่บันทึกไว้หรือไม่?</p>
-          <Button variant="destructive" onClick={() => void removeWorkItem(pendingRemove)}>ยืนยันลบรายการ</Button>
-          <Button variant="outline" onClick={() => setPendingRemove(null)}>เก็บรายการไว้</Button>
-        </div>}
         <div className="space-y-4">
           {fields.map((field, index) => (
             <WorkItemEditor
-              canRemove={Boolean(cloudScope) || fields.length > 1}
+              removeConfirmation={pendingRemove === field.id && (
+                <div className="mt-3 space-y-3 rounded-md border border-border p-4">
+                  <p>ต้องการลบรายการที่ {index + 1} ออกจากข้อมูลที่บันทึกไว้หรือไม่?</p>
+                  {removeError && <p role="alert" className="text-sm text-destructive">{removeError}</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="destructive" onClick={() => void removeWorkItem(index)}>ยืนยันลบรายการ</Button>
+                    <Button variant="outline" onClick={() => setPendingRemove(null)}>เก็บรายการไว้</Button>
+                  </div>
+                </div>
+              )}
               fieldId={`work-item-${index + 1}`}
               form={form}
               index={index}
@@ -861,7 +871,14 @@ export function ExpenseRequestEntryForm({ teams = masterData.teams }: { teams?: 
               month={month}
               requiresWorkTime={selectedRequester?.department === "Event Activation / Mkt"}
               key={field.id}
-              onRemove={() => { if (cloudScope && !getValues().workItems[index].isNew) setPendingRemove(index); else void removeWorkItem(index); }}
+              onRemove={() => {
+                if (cloudScope && !getValues().workItems[index].isNew) {
+                  setRemoveError("");
+                  setPendingRemove(field.id);
+                } else {
+                  void removeWorkItem(index);
+                }
+              }}
             />
           ))}
           <div className="flex justify-end">

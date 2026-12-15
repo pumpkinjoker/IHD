@@ -207,6 +207,11 @@ test("creates and previews an expense request draft", async ({ page }) => {
   await expect(page.getByLabel("หัวข้องาน")).toHaveValue("ถ่ายวิดีโอ");
   await expect(page.getByLabel("ค่าเบี้ยเลี้ยง")).toHaveValue("1500");
   await expect(page.getByText(/ไฟล์: pasted-logo\.png/)).toBeVisible();
+  await page.getByRole("button", { name: "ลบรายการที่ 1", exact: true }).click();
+  await expect(page.getByLabel("หัวข้องาน")).toHaveValue("");
+  await expect(page.getByLabel("วันที่ปฏิบัติงาน")).toHaveValue("");
+  await expect(page.getByText(/ไฟล์: pasted-logo\.png/)).toHaveCount(0);
+  await expect(page.getByLabel("ผู้ขอเบิก")).toHaveText(requester.name);
   expect(consoleErrors).toEqual([]);
 });
 
